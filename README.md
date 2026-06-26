@@ -73,11 +73,17 @@ python server/tcp_server.py
 # → Market Data Server gestartet auf 0.0.0.0:9100
 ```
 
+![](Terminal1.png)
+
+
 **Terminal 2 — WebSocket Bridge:**
 ```bash
 python ws_bridge.py
 # → TCP-Verbindung zum Market Data Server hergestellt
 ```
+
+![](Terminal2.png)
+
 
 **Terminal 3 — Dashboard öffnen:**
 ```bash
@@ -90,6 +96,9 @@ python server/udp_server.py
 # → UDP Broadcast Server gestartet → 127.0.0.1:9001
 ```
 
+![](Terminal4.png)
+
+
 **Terminal 5 — C++ Receiver kompilieren & starten:**
 ```bash
 clang++ -std=c++17 -O2 -o udp_receiver udp_receiver.cpp
@@ -97,6 +106,9 @@ clang++ -std=c++17 -O2 -o udp_receiver udp_receiver.cpp
 # → [UDP] Receiver bound to 0.0.0.0:9001 – waiting for data...
 # → [TICK]  DAX     last=  18582.00  MA20=  18559.30  spread=0.5000  ticks=10
 ```
+
+![](Terminal5.png)
+
 
 **Oder mit Docker:**
 ```bash
