@@ -80,7 +80,7 @@ class MarketDataProcessor:
             if change_pct > ANOMALY_THRESHOLD:
                 stat["anomalies"] += 1
                 log.warning(
-                    f"⚠️  ANOMALIE {symbol}: "
+                    f"ANOMALIE {symbol}: "
                     f"{stat['last_price']:.2f} → {price:.2f} "
                     f"({change_pct * 100:.2f}%)"
                 )
@@ -166,7 +166,7 @@ def run_client() -> None:
             attempt += 1
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                 sock.connect((SERVER_HOST, SERVER_PORT))
-                log.info(f"✅ Verbunden! (Versuch {attempt})")
+                log.info(f"Verbunden! (Versuch {attempt})")
                 attempt = 0
 
                 for msg in receive_messages(sock):
