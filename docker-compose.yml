@@ -1,0 +1,60 @@
+# docker-compose.yml
+#
+# Startet TCP-Server, UDP-Server und TCP-Client als Docker-Container.
+# Alle Services sind im selben Netzwerk und können sich gegenseitig erreichen.
+#
+# Starten: docker-compose up --build
+# Stoppen: docker-compose down
+
+version: "3.8"
+
+services:
+
+  # ── TCP Market Data Server ──────────────────────────────────────────────────
+  tcp-server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    container_name: market-tcp-server
+    ports:
+      - "9000:9000"    # TCP Market Data Feed
+    networks:
+      - market-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.connect(('localhost',9000)); s.close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ── UDP Broadcast Server ────────────────────────────────────────────────────
+  udp-server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.server
+    container_name: market-udp-server
+    command: ["python", "server/udp_server.py"]
+    ports:
+      - "9001:9001/udp"  # UDP Broadcast
+    networks:
+      - market-net
+    restart: unless-stopped
+
+  # ── TCP Client (Datenverarbeitung + Anomalie-Erkennung) ────────────────────
+  tcp-client:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.client
+    container_name: market-tcp-client
+    environment:
+      - SERVER_HOST=tcp-server  # Docker-interner Hostname
+    depends_on:
+      tcp-server:
+        condition: service_healthy
+    networks:
+      - market-net
+    restart: unless-stopped
+
+networks:
+  market-net:
+    driver: bridge

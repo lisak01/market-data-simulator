@@ -1,0 +1,6 @@
+# Keine externen Dependencies nötig!
+# Alle verwendeten Module sind Python-Standard-Bibliothek:
+# socket, threading, json, time, random, logging, collections, datetime
+#
+# Das ist bewusst so — in Low-Latency-Systemen vermeidet man
+# unnötige Dependencies um Overhead zu minimieren.

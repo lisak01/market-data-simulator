@@ -1,0 +1,19 @@
+# Dockerfile.server
+# Leichtgewichtiges Python-Image für den Market Data Server
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Abhängigkeiten (minimale Basis — keine externen Libraries nötig)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Source Code kopieren
+COPY server/ ./server/
+
+# Port dokumentieren (TCP Market Data Feed)
+EXPOSE 9000
+
+# Standard: TCP Server starten
+CMD ["python", "server/tcp_server.py"]

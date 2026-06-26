@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Market Data Simulator — Deutsche Börse</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#0a0e17; color:#e2e8f0; font-family:'Inter',sans-serif; min-height:100vh; padding-bottom:30px; }
+
+/* Header bar */
+.topbar { display:flex; align-items:center; gap:14px; padding:16px 18px 0; flex-wrap:wrap; }
+.brand { display:flex; align-items:center; gap:9px; font-weight:700; font-size:15px; letter-spacing:1.5px; color:#fff; }
+.brand-dot { width:9px; height:9px; border-radius:50%; background:#22c55e; box-shadow:0 0 8px #22c55e; transition:all .3s; }
+.pill-tab { background:#141b2d; border:1px solid #1f2940; color:#5b6b85; font-size:12px; font-weight:600; padding:6px 14px; border-radius:8px; }
+.upd { font-size:12px; color:#5b6b85; }
+.upd-time { color:#94a3b8; }
+
+/* Hero */
+.hero { padding:22px 18px 4px; }
+.hero h1 { font-size:30px; font-weight:800; color:#fff; line-height:1.1; }
+.hero .sub { font-size:14px; color:#5b6b85; margin-top:8px; }
+.hero .sub .arrow { color:#3b82f6; }
+
+/* Pills */
+.pills { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:18px 18px 8px; }
+.pill { padding:13px 8px; border-radius:12px; border:1px solid #1f2940; background:#101725; font-size:15px; font-weight:700; color:#94a3b8; cursor:pointer; transition:all .15s; text-align:center; }
+.pill:hover { border-color:#3b82f6; }
+.pill.active { background:#2563eb; border-color:#3b82f6; color:#fff; }
+
+/* Error + loading */
+.errbox { margin:14px 18px; background:#2a1015; border:1px solid #7f1d1d; border-radius:14px; padding:24px 18px; text-align:center; display:none; }
+.errbox .x { font-size:20px; }
+.errbox h3 { color:#f87171; font-size:16px; margin:8px 0 4px; }
+.errbox p { font-size:13px; color:#94a3b8; margin-bottom:16px; line-height:1.5; }
+.retry { background:#ef4444; color:#fff; border:none; padding:11px 26px; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; }
+.retry:hover { background:#dc2626; }
+.loadbox { text-align:center; padding:60px 18px; }
+.bolt { font-size:36px; animation:pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+.loadbox p { font-size:14px; color:#5b6b85; margin-top:14px; }
+
+/* Main grid */
+.content { display:none; }
+.duo { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:8px 18px; }
+
+/* Signal card */
+.sigcard { border-radius:18px; padding:22px 18px; display:flex; flex-direction:column; align-items:center; text-align:center; position:relative; overflow:hidden; min-height:340px; justify-content:center; }
+.sigcard.buy  { background:radial-gradient(circle at 50% 30%, #0d3320, #0a1f15); border:1px solid #15803d; }
+.sigcard.sell { background:radial-gradient(circle at 50% 30%, #3a1116, #1f0a0d); border:1px solid #b91c1c; }
+.sigcard.watch{ background:radial-gradient(circle at 50% 30%, #332a0d, #1f190a); border:1px solid #a16207; }
+.sig-head { font-size:12px; font-weight:600; letter-spacing:3px; color:#64748b; margin-bottom:18px; }
+.orb { width:88px; height:88px; border-radius:50%; margin-bottom:20px; }
+.orb.buy  { background:radial-gradient(circle at 35% 30%, #4ade80, #15803d); box-shadow:0 0 40px #22c55e77; }
+.orb.sell { background:radial-gradient(circle at 35% 30%, #f87171, #b91c1c); box-shadow:0 0 40px #ef444477; }
+.orb.watch{ background:radial-gradient(circle at 35% 30%, #fbbf24, #a16207); box-shadow:0 0 40px #f59e0b77; }
+.sig-word { font-size:46px; font-weight:800; letter-spacing:2px; line-height:1; }
+.sig-word.buy { color:#4ade80; } .sig-word.sell { color:#f87171; } .sig-word.watch { color:#fbbf24; }
+.sig-score { font-size:15px; color:#94a3b8; margin-top:14px; }
+.sig-score b.buy { color:#4ade80; } .sig-score b.sell { color:#f87171; } .sig-score b.watch { color:#fbbf24; }
+.sig-divider { width:70%; height:1px; background:#ffffff14; margin:20px 0; }
+.sig-price { font-size:42px; font-weight:800; color:#fff; line-height:1; }
+.sig-chg { font-size:16px; font-weight:700; margin-top:10px; }
+.sig-chg.up { color:#4ade80; } .sig-chg.down { color:#f87171; }
+
+/* Factor card */
+.factard { background:#0e1521; border:1px solid #1c2638; border-radius:18px; padding:22px 18px; }
+.fac-head { font-size:12px; font-weight:600; letter-spacing:3px; color:#64748b; margin-bottom:22px; }
+.fac { margin-bottom:20px; }
+.fac:last-child { margin-bottom:0; }
+.fac-name { font-size:14px; color:#94a3b8; margin-bottom:8px; }
+.fac-line { display:flex; align-items:center; gap:12px; }
+.fac-track { flex:1; height:6px; background:#1c2638; border-radius:4px; overflow:hidden; }
+.fac-fill { height:100%; border-radius:4px; transition:width .5s ease; }
+.fac-num { font-size:15px; font-weight:700; min-width:30px; text-align:right; }
+
+/* Chart */
+.panel { margin:6px 18px 12px; background:#0e1521; border:1px solid #1c2638; border-radius:18px; padding:20px 18px; }
+.panel-head { font-size:12px; font-weight:600; letter-spacing:3px; color:#5b6b85; margin-bottom:8px; }
+.panel-meta { font-size:14px; color:#94a3b8; margin-bottom:16px; }
+.panel-meta .neg{color:#f87171;font-weight:700;} .panel-meta .pos{color:#4ade80;font-weight:700;} .panel-meta .neu{color:#fbbf24;font-weight:700;}
+#chartwrap { height:240px; }
+
+/* Headlines */
+.hl { display:flex; align-items:flex-start; gap:14px; padding:16px 0; border-bottom:1px solid #1c2638; font-size:15px; color:#e2e8f0; line-height:1.4; }
+.hl:last-child { border-bottom:none; padding-bottom:0; }
+.hldot { width:13px; height:13px; border-radius:50%; flex-shrink:0; margin-top:3px; }
+.hldot.pos{background:#22c55e;} .hldot.neg{background:#ef4444;} .hldot.neu{background:#eab308;}
+.hl .t { color:#5b6b85; font-size:12px; }
+
+/* Disclaimer */
+.disc { margin:12px 18px 0; background:#1f1708; border:1px solid #854d0e; border-radius:12px; padding:14px 16px; font-size:13px; color:#d97706; display:flex; gap:10px; align-items:center; }
+@media(max-width:560px){ .duo{grid-template-columns:1fr;} .pills{grid-template-columns:repeat(3,1fr);} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="brand-dot" id="cdot"></span>MARKETDATA</div>
+  <span class="pill-tab">Live Feed</span>
+  <span class="upd" id="upd">· auto 500ms</span>
+</div>
+
+<div class="hero">
+  <h1>Market Data Analysis</h1>
+  <div class="sub">Live TCP/UDP feed · 5 instruments · Real-time signals <span class="arrow">→</span> Deutsche Börse</div>
+</div>
+
+<div class="pills" id="pills"></div>
+
+<div class="errbox" id="errbox">
+  <div class="x">❌</div>
+  <h3>Live-Feed nicht verbunden</h3>
+  <p>Stelle sicher dass <b>tcp_server.py</b> und <b>ws_bridge.py</b> laufen.<br>Bitte erneut versuchen.</p>
+  <button class="retry" onclick="reconnect()">↺ Retry</button>
+</div>
+
+<div class="loadbox" id="loadbox">
+  <div class="bolt">⚡</div>
+  <p id="loadtxt">Verbinde mit Market Data Server…</p>
+</div>
+
+<div class="content" id="content">
+  <div class="duo">
+    <div class="sigcard watch" id="sigcard">
+      <div class="sig-head" id="sighead">SIGNAL · —</div>
+      <div class="orb watch" id="orb"></div>
+      <div class="sig-word watch" id="sigword">—</div>
+      <div class="sig-score">Score: <b class="watch" id="sigscore">—</b></div>
+      <div class="sig-divider"></div>
+      <div class="sig-price" id="sigprice">—</div>
+      <div class="sig-chg" id="sigchg"></div>
+    </div>
+
+    <div class="factard">
+      <div class="fac-head">FACTOR BREAKDOWN</div>
+      <div class="fac"><div class="fac-name">Tick Velocity</div><div class="fac-line"><div class="fac-track"><div class="fac-fill" id="b-tick" style="background:#eab308;width:0%"></div></div><div class="fac-num" id="v-tick" style="color:#eab308">—</div></div></div>
+      <div class="fac"><div class="fac-name">Momentum</div><div class="fac-line"><div class="fac-track"><div class="fac-fill" id="b-mom" style="background:#ef4444;width:0%"></div></div><div class="fac-num" id="v-mom" style="color:#ef4444">—</div></div></div>
+      <div class="fac"><div class="fac-name">MA Signal</div><div class="fac-line"><div class="fac-track"><div class="fac-fill" id="b-ma" style="background:#ef4444;width:0%"></div></div><div class="fac-num" id="v-ma" style="color:#ef4444">—</div></div></div>
+      <div class="fac"><div class="fac-name">Volatility</div><div class="fac-line"><div class="fac-track"><div class="fac-fill" id="b-vol" style="background:#ef4444;width:0%"></div></div><div class="fac-num" id="v-vol" style="color:#ef4444">—</div></div></div>
+      <div class="fac"><div class="fac-name">Spread Quality</div><div class="fac-line"><div class="fac-track"><div class="fac-fill" id="b-spd" style="background:#22c55e;width:0%"></div></div><div class="fac-num" id="v-spd" style="color:#22c55e">—</div></div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head" id="charthead">LIVE PRICE — —</div>
+    <div class="panel-meta" id="chartmeta"></div>
+    <div id="chartwrap"><canvas id="chart"></canvas></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">PROTOCOL EVENTS — <span id="evsym">—</span></div>
+    <div id="events"><div class="hl"><span class="hldot neu"></span><span>Waiting for events…</span></div></div>
+  </div>
+
+  <div class="disc">⚠ Educational simulation only. Not financial advice. · github.com/lisak01/market-data-simulator</div>
+</div>
+
+<script>
+const INSTR = ["DAX","SAP","BAYN","XETR","EUREX"];
+const COL = { DAX:"#60a5fa", SAP:"#4ade80", BAYN:"#f87171", XETR:"#c084fc", EUREX:"#fbbf24" };
+const MAXP = 60;
+let active = "DAX";
+const hist = {}; const lastP = {};
+INSTR.forEach(s => hist[s] = []);
+let chart=null, ws=null, ticks=0, evs=[], gotData=false;
+
+function pills(){
+  const c=document.getElementById("pills");
+  INSTR.forEach(s=>{
+    const b=document.createElement("button");
+    b.className="pill"+(s===active?" active":"");
+    b.textContent=s; b.onclick=()=>pick(s);
+    c.appendChild(b);
+  });
+}
+function pick(s){
+  active=s;
+  document.querySelectorAll(".pill").forEach((b,i)=>b.classList.toggle("active",INSTR[i]===s));
+  document.getElementById("evsym").textContent=s;
+  draw();
+}
+
+function initChart(){
+  const ctx=document.getElementById("chart").getContext("2d");
+  chart=new Chart(ctx,{
+    type:"line",
+    data:{labels:[],datasets:[{data:[],borderColor:"#60a5fa",borderWidth:2.5,pointRadius:3,pointBackgroundColor:"#60a5fa",pointBorderColor:"#0a0e17",pointBorderWidth:1.5,tension:0.35,fill:true,backgroundColor:"#60a5fa22"}]},
+    options:{animation:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#475569",font:{size:11},maxTicksLimit:6},grid:{color:"#1c2638"}},y:{ticks:{color:"#475569",font:{size:11},callback:v=>"$"+v.toFixed(0)},grid:{color:"#1c2638"}}},responsive:true,maintainAspectRatio:false}
+  });
+}
+
+function signal(sym){
+  const pts=hist[sym]; if(pts.length<5)return null;
+  const pr=pts.map(p=>p.last);
+  const last=pr[pr.length-1];
+  const p5=pr.slice(-5);
+  const ma=pr.slice(-20).reduce((a,b)=>a+b,0)/Math.min(pr.length,20);
+  const mom=(last-p5[0])/p5[0]*100;
+  const maSig=last>ma?1:-1;
+  const s10=pr.slice(-10); const m10=s10.reduce((a,b)=>a+b,0)/s10.length;
+  const sd=Math.sqrt(s10.reduce((a,b)=>a+(b-m10)**2,0)/s10.length);
+  const volPct=sd/m10*100;
+  const lt=pts[pts.length-1];
+  const spread=lt?(lt.ask-lt.bid)/lt.last*100:0.1;
+  const momS=Math.min(100,Math.max(0,50+mom*20));
+  const maS=maSig>0?65:25;
+  const volS=Math.min(100,Math.max(0,100-volPct*200));
+  const spdS=Math.min(100,Math.max(0,100-spread*500));
+  const tickS=Math.min(100,pts.length);
+  const tot=Math.round(momS*0.3+maS*0.3+volS*0.2+spdS*0.1+tickS*0.1);
+  let sig="WATCH",cls="watch";
+  if(tot>=60){sig="BUY";cls="buy";} if(tot<=35){sig="SELL";cls="sell";}
+  const prev=pr[pr.length-2]||last;
+  const d=last-prev; const dp=prev?d/prev*100:0;
+  return {sig,cls,tot,last,d,dp,mom,tickV:Math.round(tickS),momV:Math.round(momS),maV:Math.round(maS),volV:Math.round(100-volS),spdV:Math.round(spdS)};
+}
+function bc(v){return v>=60?"#22c55e":v>=35?"#eab308":"#ef4444";}
+
+function draw(){
+  const sym=active; const pts=hist[sym]; const s=signal(sym); if(!s)return;
+  document.getElementById("sigcard").className=`sigcard ${s.cls}`;
+  document.getElementById("sighead").textContent=`SIGNAL · ${sym}`;
+  document.getElementById("orb").className=`orb ${s.cls}`;
+  const w=document.getElementById("sigword"); w.className=`sig-word ${s.cls}`; w.textContent=s.sig;
+  const sc=document.getElementById("sigscore"); sc.className=s.cls; sc.textContent=`${s.tot}/100`;
+  const fmt=p=>sym==="DAX"||sym==="EUREX"?"$"+p.toFixed(2):"$"+p.toFixed(4);
+  document.getElementById("sigprice").textContent=fmt(s.last);
+  const cg=document.getElementById("sigchg"); cg.className=`sig-chg ${s.d>=0?"up":"down"}`;
+  cg.textContent=`${s.d>=0?"▲":"▼"} ${s.d>=0?"+":""}${s.d.toFixed(2)} (${s.d>=0?"+":""}${s.dp.toFixed(2)}%)`;
+  [["tick",s.tickV],["mom",s.momV],["ma",s.maV],["vol",s.volV],["spd",s.spdV]].forEach(([id,v])=>{
+    const c=bc(v);
+    document.getElementById("b-"+id).style.width=v+"%";
+    document.getElementById("b-"+id).style.background=c;
+    document.getElementById("v-"+id).textContent=v;
+    document.getElementById("v-"+id).style.color=c;
+  });
+  const col=COL[sym];
+  chart.data.datasets[0].borderColor=col;
+  chart.data.datasets[0].pointBackgroundColor=col;
+  chart.data.datasets[0].backgroundColor=col+"22";
+  chart.data.labels=pts.map(p=>p.time);
+  chart.data.datasets[0].data=pts.map(p=>p.last);
+  chart.update("none");
+  document.getElementById("charthead").textContent=`LIVE PRICE — ${sym}`;
+  const mc=s.mom>=0?"pos":"neg";
+  document.getElementById("chartmeta").innerHTML=`Momentum: <span class="${mc}">${s.mom>=0?"+":""}${s.mom.toFixed(2)}%</span> · Signal Score: <span class="neu">${s.tot}</span>`;
+}
+
+function ev(sym,msg,cls){
+  const t=new Date().toTimeString().slice(0,8);
+  evs.unshift({sym,msg,cls,t}); if(evs.length>10)evs.pop();
+  document.getElementById("events").innerHTML=evs.map(e=>
+    `<div class="hl"><span class="hldot ${e.cls}"></span><span><b>${e.sym}</b> ${e.msg} <span class="t">${e.t}</span></span></div>`
+  ).join("");
+}
+
+function connect(){
+  ws=new WebSocket("ws://localhost:8765");
+  ws.onopen=()=>{
+    const d=document.getElementById("cdot"); d.style.background="#22c55e"; d.style.boxShadow="0 0 8px #22c55e";
+    document.getElementById("errbox").style.display="none";
+    document.getElementById("loadtxt").textContent="Warte auf Tick-Daten…";
+    ev("SYSTEM","TCP/WebSocket bridge verbunden","pos");
+  };
+  ws.onclose=()=>{
+    const d=document.getElementById("cdot"); d.style.background="#ef4444"; d.style.boxShadow="none";
+    document.getElementById("errbox").style.display="block";
+    setTimeout(connect,3000);
+  };
+  ws.onerror=()=>{document.getElementById("errbox").style.display="block";};
+  ws.onmessage=e=>{
+    const m=JSON.parse(e.data); if(m.type!=="TICK")return;
+    ticks++;
+    const{symbol:sym,last,bid,ask,volume,timestamp}=m;
+    const time=(timestamp||"").slice(11,19);
+    if(!gotData){gotData=true;document.getElementById("loadbox").style.display="none";document.getElementById("content").style.display="block";document.getElementById("evsym").textContent=active;}
+    document.getElementById("upd").innerHTML=`Updated <span class="upd-time">${time}</span> · auto 500ms`;
+    const prev=lastP[sym];
+    if(prev){const pct=(last-prev)/prev*100; if(Math.abs(pct)>0.5)ev(sym,`${pct>0?"spike ▲":"drop ▼"} ${Math.abs(pct).toFixed(3)}% — ${prev.toFixed(2)} → ${last.toFixed(2)}`,pct>0?"pos":"neg");}
+    if(ticks%50===0)ev("SYSTEM",`${ticks} ticks processed — stream healthy`,"neu");
+    lastP[sym]=last;
+    hist[sym].push({time,last,bid,ask,volume});
+    if(hist[sym].length>MAXP)hist[sym].shift();
+    if(sym===active)draw();
+  };
+}
+function reconnect(){document.getElementById("errbox").style.display="none";if(ws)ws.close();connect();}
+
+pills(); initChart(); connect();
+</script>
+</body>
+</html>
