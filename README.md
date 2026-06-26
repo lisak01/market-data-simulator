@@ -4,7 +4,6 @@ Echtzeit-Marktdaten-System über TCP/UDP — demonstriert Low-Latency Backend-Ar
 
 **Stack:** Python · C++ (POSIX Sockets) · TCP/UDP · Docker · WebSocket · Chart.js
 
-Die Webseite
 ![](1.png)
 
 ![](2.png)
